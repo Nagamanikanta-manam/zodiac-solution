@@ -1,0 +1,15 @@
+{
+  "_note": "Zodiac's fixed practice topics (the Session 1-2 guardrail: students pick a topic, they don't type one).",
+  "topics": [
+    {"id": "intro", "title": "Introduce yourself in a campus placement interview",
+     "good_answer": "Name and background in one line, two strengths with a short example each, why this kind of role, all in about 60 seconds."},
+    {"id": "why_company", "title": "Why do you want to join this company? (name the company)",
+     "good_answer": "Names the company, gives two specific and correct reasons tied to its actual work, and links them to the student's own skills or goals."},
+    {"id": "project", "title": "Explain a project you are proud of",
+     "good_answer": "The problem, the student's own part (I, not we), one hard decision and why, and a measurable result."},
+    {"id": "teamwork", "title": "Tell us about a time you worked through a disagreement in a team",
+     "good_answer": "Situation, what each side wanted, what the student did, the outcome, and what they would do differently."},
+    {"id": "pitch", "title": "Pitch a startup idea in 60 seconds",
+     "good_answer": "Who has the problem, how big it is, the idea in one sentence, why now, and a clear ask at the end."}
+  ]
+}

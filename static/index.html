@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zodiac</title>
+<style>
+  :root { --ink:#13201e; --muted:#6b7573; --line:#e1ddd2; --bg:#f7f5ef; --card:#fffdf8; --teal:#0f6b5c; --teal-soft:#e3f1ee; --amber:#a35f00; --amber-soft:#fff4e0; --red:#9b2c2c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:14px 20px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:18px; } header small { color:var(--muted); font-weight:400; }
+  label { font-size:13px; color:var(--muted); }
+  input, select, textarea { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:#fff; padding:8px 14px; }
+  button.primary { background:var(--teal); border-color:var(--teal); color:#fff; }
+  button.rec { background:#b42318; border-color:#b42318; color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  main { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:16px; padding:16px; }
+  @media (max-width:860px){ main { grid-template-columns:1fr; } }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  .panel h2 { margin:0; padding:12px 16px; font-size:13px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--line); }
+  .body { padding:16px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  #timer { font-variant-numeric:tabular-nums; color:var(--muted); min-width:48px; }
+  details { margin-top:14px; } summary { cursor:pointer; color:var(--muted); font-size:14px; }
+  textarea { width:100%; min-height:110px; margin:8px 0; }
+  .status { margin-top:12px; font-size:14px; color:var(--muted); }
+  .error { color:var(--red); }
+  .scores { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:14px 0; }
+  .score { background:var(--teal-soft); border-radius:10px; padding:10px 12px; }
+  .score b { display:block; font-size:26px; color:var(--teal); }
+  .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+  .metric { border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:13px; color:var(--muted); }
+  .metric b { display:block; font-size:18px; color:var(--ink); }
+  .field { margin:10px 0; } .field h3 { margin:0 0 2px; font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  .transcript { white-space:pre-wrap; background:#fbfaf6; border:1px solid var(--line); border-radius:8px; padding:10px; font-size:14px; }
+  .call { border:1px solid #f0dcb4; background:var(--amber-soft); border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:13px; }
+  .call b { color:var(--amber); font-family:ui-monospace,Consolas,monospace; }
+  .call pre { margin:6px 0 0; white-space:pre-wrap; word-break:break-word; font:12px/1.45 ui-monospace,Consolas,monospace; }
+  .empty { color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Zodiac <small>· practise for placement interviews</small></h1>
+  <div class="row">
+    <label for="student">Student id</label>
+    <input id="student" placeholder="e.g. demo" maxlength="32" size="12">
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <h2>Practise</h2>
+    <div class="body">
+      <div class="row">
+        <select id="topic" aria-label="Topic"></select>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="rec" class="rec" type="button">● Record</button>
+        <span id="timer">0:00</span>
+        <span class="empty">Speak for 15 to 90 seconds, then press Stop.</span>
+      </div>
+      <details>
+        <summary>Test mode: type an answer instead (no microphone)</summary>
+        <textarea id="typed" placeholder="Type what you would say…"></textarea>
+        <div class="row">
+          <label for="secs">Pretend it took</label>
+          <input id="secs" type="number" value="45" min="5" max="120" style="width:80px"> <label>seconds</label>
+          <button id="sendTyped" class="primary" type="button">Score typed answer</button>
+        </div>
+      </details>
+      <p id="status" class="status"></p>
+      <div id="result"></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>What the agent did</h2>
+    <div class="body" id="trace"><p class="empty">Each tool the agent calls shows up here, with what it sent and what came back.</p></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const MAX_SECONDS = 110;
+let recorder = null, timerId = null, started = 0, busy = false;
+
+$("student").value = localStorage.getItem("zodiac-student") || "demo";
+$("student").onchange = () => localStorage.setItem("zodiac-student", $("student").value.trim());
+
+fetch("/api/topics").then(r => r.json()).then(list => {
+  for (const t of list) { const o = document.createElement("option"); o.value = t.id; o.textContent = t.title; $("topic").appendChild(o); }
+});
+
+function status(text, isError) { $("status").textContent = text; $("status").className = "status" + (isError ? " error" : ""); }
+
+// ---------- recording: microphone -> 16 kHz mono 16-bit WAV, made in the browser
+async function startRecording() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  const ctx = new AudioContext();
+  const source = ctx.createMediaStreamSource(stream);
+  const node = ctx.createScriptProcessor(4096, 1, 1);
+  const chunks = [];
+  node.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  source.connect(node); node.connect(ctx.destination);
+  return { stream, ctx, source, node, chunks };
+}
+function stopRecording(r) {
+  r.node.disconnect(); r.source.disconnect(); r.stream.getTracks().forEach(t => t.stop());
+  const rate = r.ctx.sampleRate; r.ctx.close();
+  const total = r.chunks.reduce((n, c) => n + c.length, 0);
+  const all = new Float32Array(total); let off = 0;
+  for (const c of r.chunks) { all.set(c, off); off += c.length; }
+  return encodeWav(downsample(all, rate, 16000), 16000);
+}
+function downsample(buf, from, to) {
+  if (from === to) return buf;
+  const ratio = from / to, out = new Float32Array(Math.floor(buf.length / ratio));
+  for (let i = 0; i < out.length; i++) {
+    const s = Math.floor(i * ratio), e = Math.min(Math.floor((i + 1) * ratio), buf.length);
+    let sum = 0; for (let j = s; j < e; j++) sum += buf[j];
+    out[i] = sum / Math.max(1, e - s);
+  }
+  return out;
+}
+function encodeWav(samples, rate) {
+  const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); str(8, "WAVE"); str(12, "fmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  str(36, "data"); view.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) { const s = Math.max(-1, Math.min(1, samples[i])); view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+  return new Blob([view], { type: "audio/wav" });
+}
+
+$("rec").onclick = async () => {
+  if (busy) return;
+  if (!recorder) {
+    try { recorder = await startRecording(); }
+    catch (e) { status("Microphone blocked. Allow it in the browser, and open the app at http://localhost:8000.", true); return; }
+    started = Date.now(); $("rec").textContent = "■ Stop"; status("Recording…");
+    timerId = setInterval(() => {
+      const s = Math.floor((Date.now() - started) / 1000);
+      $("timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      if (s >= MAX_SECONDS) $("rec").click();
+    }, 250);
+  } else {
+    clearInterval(timerId);
+    const wav = stopRecording(recorder); recorder = null; $("rec").textContent = "● Record";
+    const form = new FormData(); form.append("audio", wav, "answer.wav"); form.append("topic_id", $("topic").value);
+    send("/api/score", { method: "POST", body: form });
+  }
+};
+$("sendTyped").onclick = () => send("/api/score-text", {
+  method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ topic_id: $("topic").value, transcript: $("typed").value, duration_seconds: Number($("secs").value) }),
+});
+
+async function send(url, opts) {
+  busy = true; $("rec").disabled = $("sendTyped").disabled = true;
+  status("Zodiac is listening and scoring… (10–30 seconds)"); $("result").innerHTML = "";
+  opts.headers = { ...(opts.headers || {}), "X-Student-Id": $("student").value.trim() };
+  try {
+    const res = await fetch(url, opts);
+    const data = await res.json();
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
+    status(""); showResult(data); showTrace(data.trace || []);
+  } catch (e) { status("Error: " + e.message, true); }
+  finally { busy = false; $("rec").disabled = $("sendTyped").disabled = false; }
+}
+
+// ---------- results (built with textContent: model output is never treated as HTML)
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function showResult(d) {
+  const s = d.scorecard, m = d.metrics, box = $("result");
+  const scores = el("div", "scores");
+  for (const [k, label] of [["clarity", "Clarity"], ["structure", "Structure"], ["confidence", "Confidence"]]) {
+    const c = el("div", "score"); c.append(el("b", null, `${s[k]}/10`), label); scores.append(c);
+  }
+  const metrics = el("div", "metrics");
+  for (const [v, label] of [[m.words_per_minute, `words/min (${m.pace})`], [m.filler_words, "filler words"],
+                            [m.long_pauses, "pauses over 1 s"], [`${m.longest_pause_seconds} s`, "longest pause"]]) {
+    const c = el("div", "metric"); c.append(el("b", null, String(v)), label); metrics.append(c);
+  }
+  box.append(scores, metrics);
+  const field = (title, text) => { if (!text) return; const f = el("div", "field"); f.append(el("h3", null, title), el("div", null, text)); box.append(f); };
+  field("Strength", s.strength); field("Fix this next", s.fix); field("A better opening", s.better_opening);
+  if (s.fact_checks && s.fact_checks.length) field("Fact checks", s.fact_checks.join("\n"));
+  field("Progress", s.progress_note); field("Message", s.message);
+  const t = el("div", "field"); t.append(el("h3", null, "What we heard"), el("div", "transcript", d.transcript)); box.append(t);
+}
+function showTrace(trace) {
+  const box = $("trace"); box.innerHTML = "";
+  box.append(el("p", "empty", trace.length ? `${trace.length} tool call(s), in order:` : "No tools used: the model scored on its own."));
+  for (const t of trace) {
+    const c = el("div", "call");
+    c.append(el("b", null, `${t.tool}(${JSON.stringify(t.args)})`), el("pre", null, "→ " + JSON.stringify(t.result, null, 2)));
+    box.append(c);
+  }
+}
+</script>
+</body>
+</html>

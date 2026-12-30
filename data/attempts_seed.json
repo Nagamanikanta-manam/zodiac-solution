@@ -1,0 +1,9 @@
+{
+  "_note": "Made-up past attempts so get_past_attempts has something to show in class. Student 'demo' only. New attempts go to data/attempts.json (created at runtime, ignored by git). Dates are 'days ago'.",
+  "attempts": [
+    {"student": "demo", "topic": "intro", "days_ago": 9, "clarity": 5, "structure": 4, "confidence": 5, "filler_words": 11, "wpm": 171},
+    {"student": "demo", "topic": "intro", "days_ago": 6, "clarity": 6, "structure": 5, "confidence": 5, "filler_words": 8, "wpm": 158},
+    {"student": "demo", "topic": "intro", "days_ago": 2, "clarity": 6, "structure": 6, "confidence": 6, "filler_words": 6, "wpm": 149},
+    {"student": "demo", "topic": "pitch", "days_ago": 5, "clarity": 7, "structure": 5, "confidence": 7, "filler_words": 4, "wpm": 162}
+  ]
+}

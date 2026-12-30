@@ -1,0 +1,12 @@
+# Pinned so every student gets the same behaviour. Tested together on Python 3.13.
+openai==3.74.1
+fastapi==0.168.4
+uvicorn[standard]==0.54.0
+python-multipart==0.0.32
+httpx==0.29.0
+python-dotenv==1.2.3
+pydantic>=2.11,<3
+azure-search-documents==12.1.0
+mcp==2.3.0
+pytest==9.1.1
+pytest-asyncio==1.5.0

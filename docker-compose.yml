@@ -1,0 +1,13 @@
+# Start the lab container:   docker compose up -d --build
+# Open a shell inside it:     docker compose exec lab bash
+# Stop it when you're done:   docker compose down
+services:
+  lab:
+    build: .
+    image: zodiac-lab
+    volumes:
+      - .:/workspace          # your repo, live: edit on your laptop, run in the container
+    env_file: .env            # your Azure keys (copy .env.example to .env first)
+    ports:
+      - "8000:8000"           # Zodiac web app  -> http://localhost:8000
+      - "8001:8001"           # MCP server (Session 4)
